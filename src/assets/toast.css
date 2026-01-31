@@ -1,0 +1,51 @@
+/* 1. ポップオーバー自体を右下固定の透明な箱にする */
+.popover-root {
+    position: fixed;
+    inset: auto 20px 20px auto;
+    /* 右下固定 */
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    overflow: visible;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 12px;
+    pointer-events: none;
+    /* 背後のクリックを邪魔しない */
+}
+
+/* 2. トースト本体のスタイル */
+.toast {
+    pointer-events: auto;
+    width: 300px;
+    padding: 16px;
+    border-radius: 8px;
+    background: #4a4a6a;
+    color: white;
+    font-family: sans-serif;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+
+    /* アニメーション */
+    opacity: 0;
+    transform: translateX(100px);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* 表示時のアニメーション用クラス */
+.toast.visible {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.success {
+    border-left: 8px solid #10b981;
+}
+
+.error {
+    border-left: 8px solid #ef4444;
+}
+
+.info {
+    border-left: 8px solid #3b82f6;
+}

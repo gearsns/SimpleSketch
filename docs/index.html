@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="./app.svg" />
+  <link rel="apple-touch-icon" href="./images/192.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Simple Sketch</title>
+  <script type="module" crossorigin src="./assets/index-BMyr6BTm.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Uv5ZxARn.css">
+<link rel="manifest" href="./manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="./registerSW.js"></script></head>
+
+<body>
+  <button id="expand" class="icon-button"></button>
+  <div id="toolMenu" class="overflow-menu is-hidden">
+    <button id="collapse" class="icon-button"></button>
+    <ul class="menu-items">
+      <li><button data-target="file-panel">File</button></li>
+      <li><button data-target="config-panel">Config</button></li>
+      <li><button data-target="about-panel">About</button></li>
+    </ul>
+    <div id="file-panel" class="menu-panel file-controls">
+      <div class="file-item">
+        <button id="menuNew">New</button>
+        <button id="menuSave">Save</button>
+      </div>
+      <div class="file-item">
+        Export
+        <button id="menuExportPng">png</button>
+        <button id="menuExportJson">json</button>
+        <button id="menuExportAPI">API</button>
+      </div>
+      <div class="image-list">
+        <image-gallery id="myGallery"></image-gallery>
+      </div>
+    </div>
+    <div id="config-panel" class="menu-panel is-hidden">
+      <div>Pen</div>
+      <filter-setting id="filterSetting"></filter-setting>
+      <div>Save API</div>
+      <div class="control-item">
+        <label>Address
+          <input id="api-address" type="text">
+        </label>
+      </div>
+      <div class="control-item">
+        <button id="menuConfigSave">Save</button>
+      </div>
+    </div>
+    <div id="about-panel" class="filter-controls menu-panel is-hidden">
+      <div class="filter-item">
+        Simple Sketch 2026/1/31 16:34:22
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="control-item">
+      <button commandfor="canvas" command="--clear" id="clear" class="icon-button"></button>
+    </div>
+    <div class="control-item">
+      <label>
+        <input commandfor="canvas" command="--use-pen" type="checkbox" id="usePen" checked />
+      </label>
+    </div>
+    <div class="control-item">
+      <label>
+        <input commandfor="canvas" command="--pen-type-pen" type="radio" id="penTypePen" name="penType" value="pen"
+          checked />
+      </label>
+      <label>
+        <input commandfor="canvas" command="--pen-type-eraser" type="radio" id="penTypeEraser" name="penType"
+          value="eraser" />
+      </label>
+    </div>
+    <div class="control-item">
+      <button commandfor="canvas" command="--undo" id="undo" class="icon-button" disabled></button>
+      <button commandfor="canvas" command="--redo" id="redo" class="icon-button" disabled></button>
+    </div>
+    <div class="control-item">
+      <button commandfor="canvas" command="--zoom-in" id="zoomIn" class="icon-button"></button>
+      <span id="zoomValue">100%</span>
+      <button commandfor="canvas" command="--zoom-out" id="zoomOut" class="icon-button"></button>
+      <button commandfor="canvas" command="--zoom-reset" id="zoomReset" class="icon-button"></button>
+    </div>
+  </div>
+  <div id="canvasArea" class="canvas-container">
+    <canvas id="canvas" width="800" height="500"></canvas>
+  </div>
+  <my-toast-provider id="toaster"></my-toast-provider>
+</body>
+
+</html>

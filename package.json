@@ -1,0 +1,19 @@
+{
+  "name": "simplesketch",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^7.2.4",
+    "vite-plugin-pwa": "^1.2.0"
+  },
+  "dependencies": {
+    "@stroke-stabilizer/core": "^0.2.15",
+    "dexie": "^4.2.1"
+  }
+}
