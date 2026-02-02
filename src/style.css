@@ -99,10 +99,6 @@ button {
   background: #4a4a6a;
   color: #eee;
   cursor: pointer;
-
-  &:hover {
-    background-color: #5a5a7a;
-  }
 }
 
 .canvas-container {
@@ -212,6 +208,10 @@ canvas {
     font-size: 0.85rem;
     color: #aaa;
   }
+
+  button:disabled {
+    color: gray;
+  }
 }
 
 .is-hidden {
@@ -243,11 +243,16 @@ canvas {
   list-style: none;
 }
 
-#expand {
+#topTools {
   position: fixed;
   left: 5px;
   top: 5px;
   z-index: 100;
+  display: flex;
+
+  &>button {
+    display: flex;
+  }
 }
 
 #usePen[type="checkbox"] {
@@ -261,10 +266,6 @@ label:has(#usePen[type="checkbox"]) {
   mask-size: contain;
   mask-image: url("./images/material-symbols--ink-pen-rounded.svg");
   background-color: white;
-
-  &:hover {
-    background-color: lightgray;
-  }
 
   width: 1.5rem;
   height: 1.5rem;
@@ -283,10 +284,6 @@ label:has(#penTypePen[type="radio"]) {
   mask-image: url("./images/material-symbols--stylus-fountain-pen-rounded.svg");
   background-color: white;
 
-  &:hover {
-    background-color: gray;
-  }
-
   width: 1.5rem;
   height: 1.5rem;
   min-width: 1.5rem;
@@ -303,10 +300,6 @@ label:has(#penTypeEraser[type="radio"]) {
   mask-size: contain;
   mask-image: url("./images/material-symbols--ink-eraser.svg");
   background-color: white;
-
-  &:hover {
-    background-color: gray;
-  }
 
   width: 1.5rem;
   height: 1.5rem;
@@ -325,12 +318,10 @@ label:has(#penTypeEraser[type="radio"]:checked) {
   mask-size: contain;
   background-color: white;
 
-  &:hover {
-    background-color: lightgray;
-  }
-
   &:disabled {
     background-color: gray;
+    cursor: not-allowed;
+    pointer-events: none;
   }
 
   width: 1.5rem;
@@ -370,6 +361,10 @@ label:has(#penTypeEraser[type="radio"]:checked) {
   mask-image: url("./images/material-symbols--cancel-rounded.svg");
 }
 
+#topSave {
+  mask-image: url("./images/material-symbols--upload-file-rounded.svg");
+}
+
 label:has(#menuLoad) {
   position: relative;
   display: flex;
@@ -384,10 +379,6 @@ label:has(#menuLoad) {
   background: #4a4a6a;
   color: #eee;
   cursor: pointer;
-
-  &:hover {
-    background-color: #5a5a7a;
-  }
 }
 
 #menuLoad {

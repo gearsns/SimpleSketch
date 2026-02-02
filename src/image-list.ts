@@ -54,6 +54,30 @@ export class ImageGallery extends HTMLElement {
         this.shadow.getElementById("deleteFolder")?.addEventListener("click", switchControls)
         this.shadow.getElementById("imageFolder")?.addEventListener("click", switchControls)
     }
+    private async getUniqueFileName(fullName: string): Promise<string> {
+        const items = await store.getAllImages()
+        // 1. 既存の名前を Set にして検索を高速化
+        const nameSet = new Set(items.map(item => item.name))
+        // 重複がなければそのまま返す
+        if (!nameSet.has(fullName)) {
+            return fullName
+        }
+        // 2. 拡張子の位置を特定して分割
+        // 最後のドットを探す（隠しファイルやドットがない場合を考慮）
+        const lastDotIndex = fullName.lastIndexOf(".")
+        // ドットがない、または先頭にある場合は拡張子なしとして扱う
+        const hasExtension = lastDotIndex > 0
+        const baseName = hasExtension ? fullName.substring(0, lastDotIndex) : fullName
+        const extension = hasExtension ? fullName.substring(lastDotIndex) : ""
+        // 3. 重複がなくなるまでカウントアップ
+        let counter = 1
+        let uniqueName = fullName
+        while (nameSet.has(uniqueName)) {
+            uniqueName = `${baseName}-${counter}${extension}`;
+            counter++
+        }
+        return uniqueName
+    }
     async addEmptyImage(width: number, height: number) {
         const scale = Math.min(1, 200 / height)
         const blob = await stretchStrokeToPng(scale, [], { width: width, height: height })
@@ -61,11 +85,14 @@ export class ImageGallery extends HTMLElement {
             const data: ImageItem = {
                 id: crypto.randomUUID(),
                 src: await blobToBase64(blob),
-                name: `New ${new Date().toLocaleDateString('sv-SE').replaceAll('-', '')}.png`,
+                name: await this.getUniqueFileName(`${new Date().toLocaleDateString('sv-SE').replaceAll('-', '')}.png`),
                 updatedAt: Date.now(),
                 deletedAt: 0,
             };
-            this.createCardUI(data, true)
+            await store.setImage(data)
+            if (!this.isDeletedFolder) {
+                this.createCardUI(data, true)
+            }
             return { ...data, img: { width: width, height: height } }
         }
         return undefined
@@ -88,7 +115,7 @@ export class ImageGallery extends HTMLElement {
                 const data: ImageItem = {
                     id: crypto.randomUUID(),
                     src: await blobToBase64(blob),
-                    name: `New ${new Date().toLocaleDateString('sv-SE').replaceAll('-', '')}.png`,
+                    name: await this.getUniqueFileName(`${new Date().toLocaleDateString('sv-SE').replaceAll('-', '')}.png`),
                     updatedAt: Date.now(),
                     deletedAt: 0,
                 };
@@ -103,6 +130,7 @@ export class ImageGallery extends HTMLElement {
     }
 
     private async loadAndRenderImages() {
+        this.images = {}
         const images = this.isDeletedFolder
             ? await store.getAllDeletedImages()
             : await store.getAllImages()
@@ -150,19 +178,28 @@ export class ImageGallery extends HTMLElement {
         card.innerHTML = isDeleted
             ? `<button class="card-btn del-restorer-btn"></button><button class="card-btn del-forever-btn"></button><img src="${data.src}" loading="lazy"><div class="info"><span>${data.name}</span></div>`
             : `<button class="card-btn del-btn"></button><img src="${data.src}" loading="lazy"><div class="info"><input type="text" class="image-name" value="${data.name}"></div>`;
+        const remvoeImage = (deleteType: string) => {
+            card.remove()
+            delete this.images[data.id]
+            this.dispatchEvent(new CustomEvent('image-remove', {
+                detail: { ...data, deleteType: deleteType }, // 画像情報（ID, src, 名前）を渡す
+                bubbles: true,
+                composed: true // Shadow DOMの境界を越える設定
+            }));
+        }
         card.querySelector('.del-btn')?.addEventListener('click', async () => {
             data.deletedAt = Date.now()
             await store.setImage(data)
-            card.remove()
+            remvoeImage("delete")
         })
         card.querySelector('.del-restorer-btn')?.addEventListener('click', async () => {
             data.deletedAt = 0
             await store.setImage(data)
-            card.remove()
+            remvoeImage("resore")
         })
         card.querySelector('.del-forever-btn')?.addEventListener('click', async () => {
             await store.deleteImage(data.id)
-            card.remove()
+            remvoeImage("forever")
         })
         // 選択処理 & カスタムイベントの発行
         const imgElement = card.querySelector('img')! as HTMLImageElement

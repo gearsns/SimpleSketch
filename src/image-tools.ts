@@ -16,6 +16,7 @@ export interface Point {
 }
 export interface PenStroke {
     points: Point[], pen: PenType
+    originalStroke?: PenStroke
 }
 
 export async function injectJsonToPng(canvas: HTMLCanvasElement, jsonData: {}): Promise<Blob | null> {
@@ -137,7 +138,7 @@ export async function extractJsonFromPng(arrayBuffer: ArrayBuffer) {
 
 export function drawLine(ctx: CanvasRenderingContext2D, scale: number, offsetPoint: Point, points: Point[], pen: PenType) {
     const color = pen.color
-    const lineWidth = pen.lineWidth || 2
+    const lineWidth = pen.lineWidth ?? 2
     const globalCompositeOperation = pen.globalCompositeOperation || 'source-over'
     if (lineWidth <= 0 || points.length < 2) return
     ctx.beginPath()

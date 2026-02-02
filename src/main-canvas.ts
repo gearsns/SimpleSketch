@@ -10,7 +10,6 @@ type Listener<T> = (data: T) => void;
 const penTypes: { [key: string]: PenType } = {
     "pen": { lineWidth: 2, color: 'white', globalCompositeOperation: 'source-over' },
     "eraser": { lineWidth: 15, color: 'white', globalCompositeOperation: 'destination-out' },
-    "skip": { lineWidth: 0, color: 'white', globalCompositeOperation: 'destination-out' },
 } as const
 
 const autoShape = new AutoShape()
@@ -147,15 +146,23 @@ export function createMainCanvas(id: string) {
         canUndo: () => completedStrokes.length > 0,
         canRedo: () => undoCompletedStrokes.length > 0,
         unDo: () => {
-            if (completedStrokes.length > 0) {
-                undoCompletedStrokes.push(completedStrokes.pop()!)
+            const pt = completedStrokes.pop()
+            if (pt) {
+                if (pt.originalStroke) { // 自動補正前データを設定
+                    completedStrokes.push(pt.originalStroke)
+                }
+                undoCompletedStrokes.push(pt)
                 self.redraw()
                 changeStrokeListeners.forEach((callback) => callback())
             }
         },
         reDo: () => {
-            if (undoCompletedStrokes.length > 0) {
-                completedStrokes.push(undoCompletedStrokes.pop()!)
+            const pt = undoCompletedStrokes.pop()
+            if (pt) {
+                if (pt.originalStroke) { // 自動補正前データを捨てる
+                    completedStrokes.pop()
+                }
+                completedStrokes.push(pt)
                 self.redraw()
                 changeStrokeListeners.forEach((callback) => callback())
             }
@@ -212,6 +219,14 @@ export function createMainCanvas(id: string) {
             const newSmoothedPoints = autoShape.Recognize(rawPoints, smoothedPoints)
             if (newSmoothedPoints) {
                 addStroke(newSmoothedPoints)
+                // 補正前のデータを設定
+                const pt = completedStrokes.at(-1)
+                if (pt) {
+                    pt.originalStroke = {
+                        points: convertScalePoints(smoothedPoints),
+                        pen: structuredClone(currentPen)
+                    }
+                }
             } else {
                 addStroke(smoothedPoints)
             }
@@ -365,7 +380,7 @@ export function createMainCanvas(id: string) {
     document.querySelectorAll(`input[type=checkbox][commandfor=${id}], input[type=radio][commandfor=${id}]`).forEach(element => {
         const input = element as HTMLInputElement
         const command = input.getAttribute("command")
-        if (command === "--use-pen"){
+        if (command === "--use-pen") {
             isUsePen = input.checked === true
         } else if (command === "--pen-type-pen" && input.checked) {
             selectedPen = penTypes.pen

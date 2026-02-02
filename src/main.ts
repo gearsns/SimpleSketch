@@ -30,13 +30,18 @@ import { MyToastProvider } from './toast'
     undoBUtton.disabled = !mainCanvas.canUndo()
     redoBUtton.disabled = !mainCanvas.canRedo()
   })
+  const save = async () => {
+    currentImgId = await saveImage()
+    sendToast("保存しました", "success")
+  }
   // Menu
   /// Top
   const toggleMenu = () => {
-    document.getElementById("expand")!.classList.toggle("is-hidden")
+    document.getElementById("topTools")!.classList.toggle("is-hidden")
     document.getElementById("toolMenu")!.classList.toggle("is-hidden")
   }
   document.getElementById("expand")!.addEventListener("click", toggleMenu)
+  document.getElementById("topSave")!.addEventListener("click", save)
   document.getElementById("collapse")!.addEventListener("click", toggleMenu)
   const panels = document.querySelectorAll('.menu-panel')
   document.querySelectorAll(".menu-items button").forEach(button => {
@@ -56,10 +61,7 @@ import { MyToastProvider } from './toast'
     await saveImage()
     await createNewImage()
   })
-  document.getElementById("menuSave")!.addEventListener("click", async _ => {
-    currentImgId = await saveImage()
-    sendToast("保存しました", "success")
-  })
+  document.getElementById("menuSave")!.addEventListener("click", save)
   document.getElementById("menuExportPng")!.addEventListener("click", async _ => {
     downloadBlob(await mainCanvas.getPng())
   })
@@ -75,6 +77,7 @@ import { MyToastProvider } from './toast'
       return
     }
     try {
+      await saveImage();
       (e.target as HTMLButtonElement).disabled = true
       const image = await store.getImage(currentImgId)
       const filenName = image
@@ -123,6 +126,12 @@ import { MyToastProvider } from './toast'
   /// ImageGallery
   await customElements.whenDefined('image-gallery')
   const gallery = document.getElementById('myGallery')! as ImageGallery
+  gallery.addEventListener('image-remove', async (e) => {
+    const imageData = (e as CustomEvent<{ id: string, deletedAt: number, src: string, deleteType: string }>).detail
+    if (imageData.id === currentImgId){
+      currentImgId = ""
+    }
+  })
   gallery.addEventListener('image-select', async (e) => {
     const newId = await saveImage()
     const imageData = (e as CustomEvent<{ id: string, deletedAt: number, src: string, img: Size }>).detail
