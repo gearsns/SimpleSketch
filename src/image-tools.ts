@@ -140,18 +140,26 @@ export function drawLine(ctx: CanvasRenderingContext2D, scale: number, offsetPoi
     const color = pen.color
     const lineWidth = pen.lineWidth ?? 2
     const globalCompositeOperation = pen.globalCompositeOperation || 'source-over'
-    if (lineWidth <= 0 || points.length < 2) return
+    if (lineWidth <= 0 || points.length < 1) {
+        return
+    }
     ctx.beginPath()
     ctx.globalCompositeOperation = globalCompositeOperation
-    ctx.strokeStyle = color
-    ctx.lineWidth = lineWidth * scale
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
-    ctx.moveTo((points[0].x + offsetPoint.x) * scale, (points[0].y + offsetPoint.y) * scale)
-    for (let i = 1; i < points.length; i++) {
-        ctx.lineTo((points[i].x + offsetPoint.x) * scale, (points[i].y + offsetPoint.y) * scale)
+    if (points.length === 1) {
+        ctx.fillStyle = color
+        ctx.arc((points[0].x + offsetPoint.x) * scale, (points[0].y + offsetPoint.y) * scale, lineWidth * scale / 2, 0, Math.PI * 2)
+        ctx.fill()
+    } else {
+        ctx.strokeStyle = color
+        ctx.lineWidth = lineWidth * scale
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        ctx.moveTo((points[0].x + offsetPoint.x) * scale, (points[0].y + offsetPoint.y) * scale)
+        for (let i = 1; i < points.length; i++) {
+            ctx.lineTo((points[i].x + offsetPoint.x) * scale, (points[i].y + offsetPoint.y) * scale)
+        }
+        ctx.stroke()
     }
-    ctx.stroke()
 }
 
 export function strokeToPng(completedStrokes: PenStroke[], canvasRect: Size) {

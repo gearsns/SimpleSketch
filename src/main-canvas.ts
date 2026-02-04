@@ -12,6 +12,11 @@ const penTypes: { [key: string]: PenType } = {
     "eraser": { lineWidth: 15, color: 'white', globalCompositeOperation: 'destination-out' },
 } as const
 
+// 履歴に積むアクションの定義
+type DrawAction =
+    | { type: 'DRAW'; stroke: PenStroke }
+    | { type: 'CLEAR'; savedStrokes: PenStroke[] }
+
 const autoShape = new AutoShape()
 
 const LONG_PRESS_TIME = 1000 // 長押しと判定する時間（ミリ秒）
@@ -45,7 +50,8 @@ export function createMainCanvas(id: string) {
     let offsetPoint: Point = { x: 0, y: 0 }
     // Stroke
     let completedStrokes: PenStroke[] = []
-    let undoCompletedStrokes: PenStroke[] = []
+    let undoStack: DrawAction[] = []
+    let redoStack: DrawAction[] = []
     // Drawing
     let isDrawing = false
     let isSpacePressed = false
@@ -100,20 +106,26 @@ export function createMainCanvas(id: string) {
         /// Stroke
         setStrokes: (strokes: PenStroke[], size: Size) => {
             completedStrokes = strokes
+            undoStack = []
+            redoStack = []
+            for (const stroke of strokes) {
+                undoStack.push({ type: 'DRAW', stroke: stroke })
+            }
             canvasRect.width = size.width
             canvasRect.height = size.height
             self.setScale(1)
-        },
-        addStroke: (points: Point[]) => {
-            if (rawPoints.length > 0 || points.length > 0) {
-                addStroke(points)
-            }
+            changeStrokeListeners.forEach((callback) => callback())
         },
         /// Clear
         clear: () => {
+            if (completedStrokes.length === 0) {
+                return
+            }
+            undoStack.push({ type: 'CLEAR', savedStrokes: [...completedStrokes] })
             ctx.clearRect(0, 0, canvas.width, canvas.height)
             completedStrokes = []
             stabilizedPoints = []
+            redoStack = []
             clearRawPoint()
             changeStrokeListeners.forEach((callback) => callback())
         },
@@ -143,29 +155,42 @@ export function createMainCanvas(id: string) {
         },
         getPng: async () => strokeInvertToPng(completedStrokes, canvasRect),
         // function
-        canUndo: () => completedStrokes.length > 0,
-        canRedo: () => undoCompletedStrokes.length > 0,
+        canUndo: () => undoStack.length > 0,
+        canRedo: () => redoStack.length > 0,
         unDo: () => {
-            const pt = completedStrokes.pop()
-            if (pt) {
-                if (pt.originalStroke) { // 自動補正前データを設定
-                    completedStrokes.push(pt.originalStroke)
-                }
-                undoCompletedStrokes.push(pt)
-                self.redraw()
-                changeStrokeListeners.forEach((callback) => callback())
+            const action = undoStack.pop()
+            if (!action) {
+                return
             }
+            redoStack.push(action)
+            if (action.type === "DRAW") {
+                completedStrokes.pop()
+                const prevAction = undoStack.at(-1)
+                if (prevAction?.type === "DRAW" && action.stroke.originalStroke === prevAction.stroke) {
+                    completedStrokes.push(prevAction.stroke)
+                }
+            } else if (action.type === "CLEAR") {
+                completedStrokes = [...action.savedStrokes]
+            }
+            self.redraw()
+            changeStrokeListeners.forEach((callback) => callback())
         },
         reDo: () => {
-            const pt = undoCompletedStrokes.pop()
-            if (pt) {
-                if (pt.originalStroke) { // 自動補正前データを捨てる
+            const action = redoStack.pop()
+            if (!action) {
+                return
+            }
+            undoStack.push(action)
+            if (action.type === 'DRAW') {
+                if (action.stroke.originalStroke) { // 自動補正前データを捨てる
                     completedStrokes.pop()
                 }
-                completedStrokes.push(pt)
-                self.redraw()
-                changeStrokeListeners.forEach((callback) => callback())
+                completedStrokes.push(action.stroke)
+            } else if (action.type === "CLEAR") {
+                completedStrokes = []
             }
+            self.redraw()
+            changeStrokeListeners.forEach((callback) => callback())
         }
     }
 
@@ -207,29 +232,29 @@ export function createMainCanvas(id: string) {
         }
         return points
     }
-    const addStroke = (points: Point[]) => {
-        completedStrokes.push({
+    const addStroke = (points: Point[], orgPoints: Point[] | undefined = undefined) => {
+        const pen_stroke: PenStroke = {
             points: convertScalePoints(points),
             pen: structuredClone(currentPen)
-        })
-        undoCompletedStrokes = []
+        }
+        if (orgPoints) {
+            const org_pen_stroke: PenStroke = {
+                points: convertScalePoints(orgPoints),
+                pen: structuredClone(currentPen)
+            }
+            pen_stroke.originalStroke = org_pen_stroke
+            undoStack.push({ type: 'DRAW', stroke: org_pen_stroke })
+        }
+        completedStrokes.push(pen_stroke)
+        undoStack.push({ type: 'DRAW', stroke: pen_stroke })
+        redoStack = []
     }
     const addAutoShapeStroke = (smoothedPoints: Point[]) => {
         if (rawPoints.length > 0 || smoothedPoints.length > 0) {
             const newSmoothedPoints = autoShape.Recognize(rawPoints, smoothedPoints)
-            if (newSmoothedPoints) {
-                addStroke(newSmoothedPoints)
-                // 補正前のデータを設定
-                const pt = completedStrokes.at(-1)
-                if (pt) {
-                    pt.originalStroke = {
-                        points: convertScalePoints(smoothedPoints),
-                        pen: structuredClone(currentPen)
-                    }
-                }
-            } else {
-                addStroke(smoothedPoints)
-            }
+            newSmoothedPoints
+            ? addStroke(newSmoothedPoints, smoothedPoints)
+            : addStroke(smoothedPoints)
         }
     }
     const clearRawPoint = () => {
@@ -445,7 +470,10 @@ export function createMainCanvas(id: string) {
             return
         }
         clearMovePos()
-        self.addStroke(pointer?.finish())
+        const points = pointer?.finish()
+        if (points && (rawPoints.length > 0 || points.length > 0)) {
+            addStroke(points)
+        }
         clearRawPoint()
         self.redraw()
         changeStrokeListeners.forEach((callback) => callback())

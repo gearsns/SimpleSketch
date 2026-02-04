@@ -77,7 +77,7 @@ import { MyToastProvider } from './toast'
       return
     }
     try {
-      await saveImage();
+      currentImgId = await saveImage();
       (e.target as HTMLButtonElement).disabled = true
       const image = await store.getImage(currentImgId)
       const filenName = image
