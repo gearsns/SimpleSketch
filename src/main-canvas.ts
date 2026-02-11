@@ -253,8 +253,8 @@ export function createMainCanvas(id: string) {
         if (rawPoints.length > 0 || smoothedPoints.length > 0) {
             const newSmoothedPoints = autoShape.Recognize(rawPoints, smoothedPoints)
             newSmoothedPoints
-            ? addStroke(newSmoothedPoints, smoothedPoints)
-            : addStroke(smoothedPoints)
+                ? addStroke(newSmoothedPoints, smoothedPoints)
+                : addStroke(smoothedPoints)
         }
     }
     const clearRawPoint = () => {
@@ -493,6 +493,11 @@ export function createMainCanvas(id: string) {
                 return
             }
         } else if (isUsePen && e.pointerType === "touch") {
+            if (e.width * e.height > 100 * 100) {
+                // 手のひら？
+                isDrawing = false
+                return
+            }
             setMovePos(e)
             evCache.push(e)
             e.preventDefault()
