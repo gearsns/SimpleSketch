@@ -4,6 +4,7 @@ export interface PenType {
     lineWidth: number
     color: string
     globalCompositeOperation: GlobalCompositeOperation
+    font?: { name: string, size: number }
 }
 
 export interface Size {
@@ -15,8 +16,11 @@ export interface Point {
     y: number
 }
 export interface PenStroke {
-    points: Point[], pen: PenType
+    points: Point[]
+    pen: PenType
     originalStroke?: PenStroke
+    groupId?: string
+    text?: string
 }
 
 export async function injectJsonToPng(canvas: HTMLCanvasElement, jsonData: {}): Promise<Blob | null> {
@@ -151,7 +155,7 @@ export function drawLine(ctx: CanvasRenderingContext2D, scale: number, offsetPoi
         ctx.fill()
     } else {
         ctx.strokeStyle = color
-        ctx.lineWidth = lineWidth * scale
+        ctx.lineWidth = Math.max(lineWidth * scale, 1)
         ctx.lineCap = 'round'
         ctx.lineJoin = 'round'
         ctx.moveTo((points[0].x + offsetPoint.x) * scale, (points[0].y + offsetPoint.y) * scale)
@@ -162,9 +166,22 @@ export function drawLine(ctx: CanvasRenderingContext2D, scale: number, offsetPoi
     }
 }
 
+export function drawText(ctx: CanvasRenderingContext2D, scale: number, offsetPoint: Point, text: string | null | undefined, point: Point, pen: PenType) {
+    if (!pen.font || !text || text.length === 0) {
+        return;
+    }
+    ctx.globalCompositeOperation = 'source-over' // 直前の描画（消しゴム等）のモードを引き継がない
+    ctx.font = `${pen.font.size * scale}px ${pen.font.name}`;
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = pen.color;
+    ctx.fillText(text, (point.x + offsetPoint.x) * scale, (point.y + offsetPoint.y) * scale);
+}
+
 export function strokeToPng(completedStrokes: PenStroke[], canvasRect: Size) {
     return stretchStrokeToPng(1, completedStrokes, canvasRect)
 }
+
+const _originPoint = { x: 0, y: 0 };
 
 export function stretchStrokeToPng(scale: number, completedStrokes: PenStroke[], canvasRect: Size) {
     const elCanvas = document.createElement("canvas")
@@ -172,7 +189,11 @@ export function stretchStrokeToPng(scale: number, completedStrokes: PenStroke[],
     elCanvas.height = canvasRect.height * scale
     const ctx = elCanvas.getContext('2d') as CanvasRenderingContext2D
     for (const stroke of completedStrokes) {
-        drawLine(ctx, scale, { x: 0, y: 0 }, stroke.points, stroke.pen)
+        if (stroke.text) {
+            drawText(ctx, scale, _originPoint, stroke.text, stroke.points[0], stroke.pen)
+        } else {
+            drawLine(ctx, scale, _originPoint, stroke.points, stroke.pen)
+        }
     }
     return injectJsonToPng(elCanvas, {
         stroke: completedStrokes,
@@ -189,7 +210,11 @@ export function strokeInvertToPng(completedStrokes: PenStroke[], canvasRect: Siz
     ctx.fillStyle = "black"
     ctx.fill()
     for (const stroke of completedStrokes) {
-        drawLine(ctx, 1, { x: 0, y: 0 }, stroke.points, stroke.pen)
+        if (stroke.text) {
+            drawText(ctx, 1, _originPoint, stroke.text, stroke.points[0], stroke.pen)
+        } else {
+            drawLine(ctx, 1, _originPoint, stroke.points, stroke.pen)
+        }
     }
     ctx.save()
     ctx.globalCompositeOperation = "difference"

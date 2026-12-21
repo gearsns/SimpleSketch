@@ -14,6 +14,7 @@ import { MyToastProvider } from './toast'
 (async function () {
   const mainCanvas = createMainCanvas('canvas')
   let currentImgId: string = ''
+  let saveTimerId: number = 0
   //
   const sendToast = (message: string, type: 'success' | 'error') => {
     const toast = document.querySelector<MyToastProvider>('#toaster')
@@ -29,10 +30,19 @@ import { MyToastProvider } from './toast'
   mainCanvas.onChangeStroke(() => {
     undoBUtton.disabled = !mainCanvas.canUndo()
     redoBUtton.disabled = !mainCanvas.canRedo()
+    autoSave()
   })
   const save = async () => {
     currentImgId = await saveImage()
     sendToast("保存しました", "success")
+  }
+  const autoSave = () => {
+    if (saveTimerId !== 0) {
+      clearTimeout(saveTimerId)
+    }
+    saveTimerId = setTimeout(async () => {
+      currentImgId = await saveImage()
+    }, 5.0 * 1000)
   }
   // Menu
   /// Top
@@ -128,7 +138,7 @@ import { MyToastProvider } from './toast'
   const gallery = document.getElementById('myGallery')! as ImageGallery
   gallery.addEventListener('image-remove', async (e) => {
     const imageData = (e as CustomEvent<{ id: string, deletedAt: number, src: string, deleteType: string }>).detail
-    if (imageData.id === currentImgId){
+    if (imageData.id === currentImgId) {
       currentImgId = ""
     }
   })

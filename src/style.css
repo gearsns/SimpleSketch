@@ -13,6 +13,16 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+@font-face {
+  font-display: swap;
+  /* Check https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-display for other options. */
+  font-family: 'Kosugi Maru';
+  font-style: normal;
+  font-weight: 400;
+  src: url('/kosugi-maru-v17-japanese_latin-regular.woff2') format('woff2');
+  /* Chrome 36+, Opera 23+, Firefox 39+, Safari 12+, iOS 10+ */
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -109,10 +119,22 @@ button {
   overflow: hidden;
   max-width: calc(100dvw - 30px);
   max-height: calc(100dvh - 80px);
-  background:
-    linear-gradient(rgb(80, 91, 129) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(80, 91, 129) 1px, transparent 1px);
-  background-size: 20px 20px;
+
+  /* 80pxごとにメインの枠、40pxごとにサブの線を描画 */
+  background-size: 40px 40px, 40px 40px, 20px 20px, 20px 20px;
+
+  background-image:
+    /* ① メインの太い外枠（垂直線） */
+    linear-gradient(90deg, rgba(80, 91, 129, 1) 1px, transparent 1px),
+    /* ② メインの太い外枠（水平線） */
+    linear-gradient(rgba(80, 91, 129, 1) 1px, transparent 1px),
+    /* ③ 中の細い点線/薄い線（垂直） */
+    linear-gradient(90deg, rgba(80, 91, 129, .6) 1px, transparent 1px),
+    /* ④ 中の細い点線/薄い線（水平） */
+    linear-gradient(rgba(80, 91, 129, .6) 1px, transparent 1px);
+
+  /* 線の位置を微調整して重なりを綺麗にする場合 */
+  background-position: -1px -1px;
   user-select: none;
   /* テキスト選択による干渉を防ぐ */
 }
@@ -265,7 +287,24 @@ label:has(#usePen[type="checkbox"]) {
   mask-repeat: no-repeat;
   mask-size: contain;
   mask-image: url("./images/material-symbols--ink-pen-rounded.svg");
-  background-color: white;
+  background-color: gray;
+
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 1.5rem;
+}
+
+#useTouch[type="checkbox"] {
+  display: none;
+}
+
+label:has(#useTouch[type="checkbox"]) {
+  position: relative;
+  mask-position: center center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  mask-image: url("./images/material-symbols--touch-triple-rounded.svg");
+  background-color: gray;
 
   width: 1.5rem;
   height: 1.5rem;
@@ -282,7 +321,7 @@ label:has(#penTypePen[type="radio"]) {
   mask-repeat: no-repeat;
   mask-size: contain;
   mask-image: url("./images/material-symbols--stylus-fountain-pen-rounded.svg");
-  background-color: white;
+  background-color: gray;
 
   width: 1.5rem;
   height: 1.5rem;
@@ -299,17 +338,18 @@ label:has(#penTypeEraser[type="radio"]) {
   mask-repeat: no-repeat;
   mask-size: contain;
   mask-image: url("./images/material-symbols--ink-eraser.svg");
-  background-color: white;
+  background-color: gray;
 
   width: 1.5rem;
   height: 1.5rem;
   min-width: 1.5rem;
 }
 
-label:has(#usePen[type="checkbox"]:checked),
 label:has(#penTypePen[type="radio"]:checked),
-label:has(#penTypeEraser[type="radio"]:checked) {
-  background: gray;
+label:has(#penTypeEraser[type="radio"]:checked),
+label:has(#usePen[type="checkbox"]:checked),
+label:has(#useTouch[type="checkbox"]:checked) {
+  background: royalblue;
 }
 
 .icon-button {
@@ -337,10 +377,6 @@ label:has(#penTypeEraser[type="radio"]:checked) {
   mask-image: url("./images/material-symbols--redo-rounded.svg");
 }
 
-#clear {
-  mask-image: url("./images/fluent--slide-eraser-20-filled.svg");
-}
-
 #zoomIn {
   mask-image: url("./images/material-symbols--zoom-in-rounded.svg");
 }
@@ -363,6 +399,58 @@ label:has(#penTypeEraser[type="radio"]:checked) {
 
 #topSave {
   mask-image: url("./images/material-symbols--upload-file-rounded.svg");
+}
+
+.icon-text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  /* アイコンと文字の間隔 */
+  padding: 0.4rem 0;
+  border: none;
+  background-color: transparent;
+  cursor: pointer;
+  color: white;
+  /* 文字の色 */
+
+  /* 無効状態のスタイル */
+  &:disabled {
+    color: gray;
+    cursor: not-allowed;
+    pointer-events: none;
+
+    .icon {
+      background-color: gray;
+      /* アイコンもグレーに */
+    }
+  }
+
+  /* アイコン部分の共通設定 */
+  .icon {
+    display: inline-block;
+    width: 1.5rem;
+    height: 1.5rem;
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-size: contain;
+    background-color: white;
+    /* アイコンの色 */
+  }
+
+  .label {
+    font-size: 0.9rem;
+    font-weight: bold;
+    color: white;
+  }
+}
+
+/* 個別のアイコン指定 */
+#clear .icon {
+  mask-image: url("./images/fluent--slide-eraser-20-filled.svg");
+}
+
+#text-today .icon {
+  mask-image: url("./images/material-symbols--today.svg");
 }
 
 label:has(#menuLoad) {

@@ -9,11 +9,15 @@
     "preview": "vite preview"
   },
   "devDependencies": {
+    "typescript": "^5.9.3",
     "vite": "^7.2.4",
     "vite-plugin-pwa": "^1.2.0"
   },
   "dependencies": {
-    "@stroke-stabilizer/core": "^0.2.15",
+    "@stroke-stabilizer/core": "^0.3.1",
     "dexie": "^4.2.1"
+  },
+  "volta": {
+    "node": "25.6.1"
   }
 }

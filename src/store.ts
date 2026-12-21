@@ -1,5 +1,5 @@
 
-import { Dexie, Entity, type EntityTable } from 'dexie'
+import { Dexie, Entity, EntityTable } from 'dexie'
 
 class ConfigField extends Entity<Store> {
     name!: string

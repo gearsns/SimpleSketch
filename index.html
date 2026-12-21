@@ -19,7 +19,7 @@
     <button id="collapse" class="icon-button"></button>
     <ul class="menu-items">
       <li><button data-target="file-panel">File</button></li>
-      <li><button data-target="config-panel">Config</button></li>
+      <li><button data-target="config-panel">Tool</button></li>
       <li><button data-target="about-panel">About</button></li>
     </ul>
     <div id="file-panel" class="menu-panel file-controls">
@@ -38,6 +38,19 @@
       </div>
     </div>
     <div id="config-panel" class="menu-panel is-hidden">
+      <div>Tool</div>
+      <div class="control-item">
+        <button commandfor="canvas" command="--clear" id="clear" class="icon-text-button">
+          <span class="icon"></span>
+          <span class="label">Clear Canvas</span>
+        </button>
+      </div>
+      <div class="control-item">
+        <button commandfor="canvas" command="--text-today" id="text-today" class="icon-text-button">
+          <span class="icon"></span>
+          <span class="label">Paste Today</span>
+        </button>
+      </div>
       <div>Pen</div>
       <filter-setting id="filterSetting"></filter-setting>
       <div>Save API</div>
@@ -58,11 +71,11 @@
   </div>
   <div class="controls">
     <div class="control-item">
-      <button commandfor="canvas" command="--clear" id="clear" class="icon-button"></button>
-    </div>
-    <div class="control-item">
       <label>
         <input commandfor="canvas" command="--use-pen" type="checkbox" id="usePen" checked />
+      </label>
+      <label>
+        <input commandfor="canvas" command="--use-touch" type="checkbox" id="useTouch" checked />
       </label>
     </div>
     <div class="control-item">

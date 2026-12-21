@@ -25,6 +25,21 @@ export default {
     },
     VitePWA({
       registerType: "autoUpdate",
+      workbox: {
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }: { request: Request }) => request.destination === 'font',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'font-cache',
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 365, // 1年
+              },
+            },
+          },
+        ],
+      },
       manifest: {
         lang: 'ja',
         short_name: 'SimpleSketch',

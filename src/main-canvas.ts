@@ -1,5 +1,5 @@
 import { AutoShape, getDistance } from './auto-shape'
-import { drawLine, strokeInvertToPng, PenType, PenStroke, Point, Size } from './image-tools'
+import { drawLine, strokeInvertToPng, PenType, PenStroke, Point, Size, drawText } from './image-tools'
 import {
     StabilizedPointer,
     PointerPoint
@@ -10,6 +10,7 @@ type Listener<T> = (data: T) => void;
 const penTypes: { [key: string]: PenType } = {
     "pen": { lineWidth: 2, color: 'white', globalCompositeOperation: 'source-over' },
     "eraser": { lineWidth: 15, color: 'white', globalCompositeOperation: 'destination-out' },
+    "text": { lineWidth: 2, color: 'white', globalCompositeOperation: 'source-over', font: { name: "Kosugi Maru", size: 40 } },
 } as const
 
 // 履歴に積むアクションの定義
@@ -44,7 +45,8 @@ export function createMainCanvas(id: string) {
     let selectedPen = penTypes.pen
     let currentPen = penTypes.pen
     let pointer: StabilizedPointer | null = null
-    let isUsePen: boolean = true
+    let isUsePen: boolean = true // Penを使うので指での描画は禁止
+    let isUseTouch: boolean = true // 指(touch)を使う
     // Size
     let scale = 1
     let offsetPoint: Point = { x: 0, y: 0 }
@@ -75,14 +77,18 @@ export function createMainCanvas(id: string) {
             changeStrokeListeners.add(callback)
         },
         // Draw
-        setUsePen: (s: boolean) => {
-            isUsePen = s
-        },
         setPointer: (p: StabilizedPointer) => {
             pointer = p
         },
         redraw: () => {
             ctx.clearRect(0, 0, canvas.width, canvas.height)
+            /*
+            ctx.font = `${32 * scale}px "Kosugi Maru"`
+            ctx.textBaseline = 'top';
+            ctx.letterSpacing = '2.25px'
+            ctx.fillStyle = 'white';
+            ctx.fillText('2026/02/22(日)', (offsetPoint.x + 1) * scale, (offsetPoint.y + 36) * scale);
+            */
             // Draw completed strokes
             drawStrokes()
             const offsetScalePoint = { x: offsetPoint.x * scale, y: offsetPoint.y * scale }
@@ -114,6 +120,17 @@ export function createMainCanvas(id: string) {
             canvasRect.width = size.width
             canvasRect.height = size.height
             self.setScale(1)
+            changeStrokeListeners.forEach((callback) => callback())
+        },
+        addGroupStrokes: (strokes: PenStroke[]) => {
+            redoStack = []; // 新しい操作なのでredoはクリア
+            const id = crypto.randomUUID()
+            for (const stroke of strokes) {
+                stroke.groupId = id;
+                undoStack.push({ type: 'DRAW', stroke })
+                completedStrokes.push(stroke);
+            }
+            self.redraw();
             changeStrokeListeners.forEach((callback) => callback())
         },
         /// Clear
@@ -165,6 +182,18 @@ export function createMainCanvas(id: string) {
             redoStack.push(action)
             if (action.type === "DRAW") {
                 completedStrokes.pop()
+                if (action.stroke.groupId) {
+                    while (undoStack.length > 0) {
+                        const nextAction = undoStack.at(-1);
+                        if (nextAction?.type === "DRAW" && nextAction.stroke.groupId === action.stroke.groupId) {
+                            const groupPart = undoStack.pop()!;
+                            redoStack.push(groupPart);
+                            completedStrokes.pop();
+                        } else {
+                            break;
+                        }
+                    }
+                }
                 const prevAction = undoStack.at(-1)
                 if (prevAction?.type === "DRAW" && action.stroke.originalStroke === prevAction.stroke) {
                     completedStrokes.push(prevAction.stroke)
@@ -186,6 +215,18 @@ export function createMainCanvas(id: string) {
                     completedStrokes.pop()
                 }
                 completedStrokes.push(action.stroke)
+                if (action.stroke.groupId) {
+                    while (redoStack.length > 0) {
+                        const nextAction = redoStack.at(-1);
+                        if (nextAction?.type === "DRAW" && nextAction.stroke.groupId === action.stroke.groupId) {
+                            const groupPart = redoStack.pop()!;
+                            undoStack.push(groupPart);
+                            completedStrokes.push((groupPart as Extract<DrawAction, { type: 'DRAW' }>).stroke);
+                        } else {
+                            break;
+                        }
+                    }
+                }
             } else if (action.type === "CLEAR") {
                 completedStrokes = []
             }
@@ -218,7 +259,11 @@ export function createMainCanvas(id: string) {
     }
     const drawStrokes = () => {
         for (const stroke of completedStrokes) {
-            drawLine(ctx, scale, offsetPoint, stroke.points, stroke.pen)
+            if (stroke.text) {
+                drawText(ctx, scale, offsetPoint, stroke.text, stroke.points[0], stroke.pen)
+            } else {
+                drawLine(ctx, scale, offsetPoint, stroke.points, stroke.pen)
+            }
         }
     }
     const fitOffsetPos = (x: number = offsetPoint.x, y: number = offsetPoint.y) => {
@@ -407,6 +452,8 @@ export function createMainCanvas(id: string) {
         const command = input.getAttribute("command")
         if (command === "--use-pen") {
             isUsePen = input.checked === true
+        } else if (command === "--use-touch") {
+            isUseTouch = input.checked === true
         } else if (command === "--pen-type-pen" && input.checked) {
             selectedPen = penTypes.pen
         } else if (command === "--pen-type-eraser" && input.checked) {
@@ -418,7 +465,7 @@ export function createMainCanvas(id: string) {
             }))
         })
     })
-    canvas.addEventListener("command", (e: CommandEvent) => {
+    canvas.addEventListener("command", async (e: CommandEvent) => {
         if (e.command === "--undo") {
             self.unDo()
         } else if (e.command === "--redo") {
@@ -431,12 +478,34 @@ export function createMainCanvas(id: string) {
             self.setScale(1)
         } else if (e.command === "--clear") {
             self.clear()
+        } else if (e.command === "--text-today") {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0'); // 月は0から始まるので+1
+            const d = String(now.getDate()).padStart(2, '0');
+            // 曜日の配列を作成
+            const dayOfWeek = ['日', '月', '火', '水', '木', '金', '土'];
+            const w = dayOfWeek[now.getDay()];
+            const stroke: PenStroke = { points: [{ x: 0, y: 0 }], pen: penTypes.text, text: `${y}/${m}/${d}(${w})` };
+            completedStrokes.push(stroke);
+            undoStack.push({ type: 'DRAW', stroke: stroke });
+            redoStack = [];
+            self.redraw();
+            //const strokes = await string2Strokes(`${y}/${m}/${d}(${w})`, 5, 12, 1);
+            //self.addGroupStrokes(strokes)
         } else if (e.command === "--use-pen") {
             const input = e.source as HTMLInputElement
             if (input.type === "checkbox") {
                 isUsePen = input.checked === true
             } else {
                 isUsePen = true
+            }
+        } else if (e.command === "--use-touch") {
+            const input = e.source as HTMLInputElement
+            if (input.type === "checkbox") {
+                isUseTouch = input.checked === true
+            } else {
+                isUseTouch = true
             }
         } else if (e.command === "--pen-type-pen") {
             selectedPen = penTypes.pen
@@ -483,7 +552,10 @@ export function createMainCanvas(id: string) {
         isDrawing = true
         currentPen = selectedPen
         canvas.focus()
-        if (e.pointerType === "mouse") {
+        if (!isUseTouch && e.pointerType === "touch") {
+            isDrawing = false
+            return
+        } else if (e.pointerType === "mouse") {
             if (isSpacePressed || e.shiftKey || e.button === 1) {
                 setMovePos(e)
                 e.preventDefault()
@@ -528,7 +600,7 @@ export function createMainCanvas(id: string) {
             return
         }
         evCache.splice(0)
-        if (canvasPan(e)) {
+        if (isUseTouch && canvasPan(e)) {
             return
         }
 
@@ -545,6 +617,10 @@ export function createMainCanvas(id: string) {
         }
         e.preventDefault()
     })
+
+    document.fonts.load('1em "Kosugi Maru"').then(() => {
+        self.redraw();
+    });
 
     return self
 }
